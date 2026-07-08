@@ -54,8 +54,7 @@ class ArrayIntersectionCTSimulation(ArrayCTSimulation):
         return sinogram
 
     def forward(self, sinogram, views, sampled_projections):
-        with torch.no_grad():
-            sinogram = self.ray_trace(sinogram, views, sampled_projections)
+        sinogram = self.ray_trace(sinogram, views, sampled_projections)
         return sinogram
 
 

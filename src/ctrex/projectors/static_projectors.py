@@ -51,7 +51,7 @@ class RayTraceProjector(torch.autograd.Function):
 
     @staticmethod
     def args_fp(ctx, volume, sinogram, centers_time, projection_indices, voxel_scale, trajectory, views, sampling_rate,
-                extend_top = True, extend_bottom = True):
+                extend_top = False, extend_bottom = False):
         sino_shape = sinogram.shape
         voxel_size = float(trajectory.voxel_size)
         pixel_size = float(trajectory.pixel_size)
@@ -63,12 +63,11 @@ class RayTraceProjector(torch.autograd.Function):
         vol_shape = cp.array(trajectory.volume.shape[::-1])  # detector_width, detector_width, detector_height
         voi_centres = 0.5 * voi_shape * voxel_scale + (0.5 * vol_shape * 1 - centers_time)  # static alignment, determined by external registration
         chunk_box_rad = (voi_shape - 2) * 0.5 * voxel_scale  # -2: stay completely within volume all sides
-        # Todo: add signs?
         box_min = (- chunk_box_rad + (0.5 * vol_shape - centers_time[0,0])) * voxel_size
         box_max = (chunk_box_rad + (0.5 * vol_shape - centers_time[0,0])) * voxel_size
-        if extend_top:
-            box_min[2] *= 2
         if extend_bottom:
+            box_min[2] *= 2
+        if extend_top:
             box_max[2] *= 2
 
         # depth, height, width = volume.shape

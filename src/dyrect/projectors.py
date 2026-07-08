@@ -129,7 +129,7 @@ class EventLargeProjector(SIRTLargeProjector):
         ctx.views_360 = cp.float32(trajectory.proj_per_rot.cpu())
 
         chunks = create_chunks(volume0.shape[0], 2, 5)
-        for chunk in chunks:  # type: Chunk
+        for ci, chunk in enumerate(chunks):  # type: Chunk
             # Create all GPU chunks
             volume0_cp = cp.from_dlpack(dlpack.to_dlpack(volume0[chunk.slice].detach().to('cuda')))
             volume1_cp = cp.from_dlpack(dlpack.to_dlpack(volume1[chunk.slice].detach().to('cuda')))
@@ -137,7 +137,8 @@ class EventLargeProjector(SIRTLargeProjector):
 
             chunk_centres = centers_time + cp.array([0,0, chunk.shift], cp.float32)
             args_fp = RayTraceProjector.args_fp(ctx, volume0_cp, sinogram, chunk_centres,
-                                                sampled_projections, voxel_scale, trajectory, views, sampling_rate)
+                                                sampled_projections, voxel_scale, trajectory, views, sampling_rate,
+                                                extend_top=ci == 0, extend_bottom=ci == len(chunks) - 1)
 
             # Run ray tracing
             vol0_tex = projector.create_texture(volume0_cp)
@@ -165,7 +166,8 @@ class EventLargeProjector(SIRTLargeProjector):
 
         # Apply the SIRT-style preconditioning if loss is L2 loss, i.e. divide by ray length:
         args_fp = RayTraceProjector.args_fp(ctx, ctx.trajectory.volume, grad_sino_cp, ctx.centers_time, projection_indices,
-                                            ctx.voxel_scale, ctx.trajectory, views, ctx.sampling_rate)
+                                            ctx.voxel_scale, ctx.trajectory, views, ctx.sampling_rate,
+                                            extend_top=True, extend_bottom=True)
         ray_weighting(grad_sino.shape, grad_sino_cp, *args_fp)  # R (Ax - y)
 
         chunks = create_chunks(volume0.shape[0], 20, 5)

@@ -46,13 +46,13 @@ class CTReconstructionEvent(CTReconstruction):
 
 
 class CTReconstructionEvent2(CTReconstructionEvent):
-    def __init__(self, sinogram: CTDataset, ct_sample: cs.CTSimulation, sampler: SinogramSampler,
+    def __init__(self, sinogram: CTDataset, ct_sample: cs.CTSimulation,
+                 sampler_stat: SinogramSampler, sampler_dyn: SinogramSampler,
                  gt_sample=None, default_lr=0.54321, data_loss_func=torch.nn.MSELoss(reduction = 'sum'), num_wait = 0.2,
-                 opt = torch.optim.Adam):
-        super().__init__(sinogram, ct_sample, sampler, gt_sample, default_lr, data_loss_func, num_wait, opt)
-        self.sampler_stat = samplers.OrderedSubsetSampler(range(self.sampler.num_projections), subset_size=8)
-        self.sampler_dyn = self.sampler
-        self.sampler = self.sampler_stat
+                 opt = torch.optim.SGD):
+        super().__init__(sinogram, ct_sample, sampler_stat, gt_sample, default_lr, data_loss_func, num_wait, opt)
+        self.sampler_stat = sampler_stat
+        self.sampler_dyn = sampler_dyn
 
     def on_train_batch_start(self, batch, batch_idx):
         super().on_train_batch_start(batch, batch_idx)

@@ -53,6 +53,7 @@ print(torch.version.__version__)
 print("device =", device, type(device))
 print(ct_sample_scan.trajectory.proj_per_rot)
 # %%
+# %%script false --no-raise-error
 # static reconstruction
 # preprocessing.create_reference_projections_dataset(sinogram, ct_sample_scan.trajectory.proj_per_rot, ref_folder, scan_fmt, np.mean)
 # intensities = preprocessing.monitor_intensities_time(sinogram, ct_sample_scan.trajectory.proj_per_rot)
@@ -78,7 +79,7 @@ with torch.no_grad():
     ct_sample_recon.flow_cell.dx_top.copy_(1.9019)
     ct_sample_recon.flow_cell.dy_top.copy_(3.2130)
     # ct_sample_recon.projectors.flow_cell.sample_component.track_model.control_points.copy_()
-# %%
+#%%
 # static reference reconstruction
 ct_sample_recon.flow_cell.learning_rates = 0
 ct_sample_recon.flow_cell.set_requires_grad(False)
@@ -87,7 +88,7 @@ ct_sample_recon.static_matrix.total_variation_weight = 1e-4
 recon_kwargs = {'iterations': 1, 'subset_size': 10, 'callbacks': (), 'num_frames': 150, 'learning_rate': 0.8}
 # templates.reconstruct_dataset(sinogram_ref, ct_sample_recon, 'recon_static', **recon_kwargs)
 # init_volume = ct_sample_recon.static_matrix.attenuations.copy()
-# %%
+#%%
 # series of static reconstructions
 proj_per_rot = ct_sample_recon.trajectory.proj_per_rot.item()
 init_sample = copy.deepcopy(ct_sample_recon)
@@ -106,7 +107,7 @@ del ct_sample_recon
 # fit a step function to each voxel in the reconstructed series and use that as a ground truth reference for DYRECT
 vol_series = ard.VolumeSeries(scan_folder,'recon_time_%s.tif')
 # ard.fit_steps(vol_series, thresh = 95)
-# %%
+#%%
 # dynamic reconstruction of events
 selected_projections = int(proj_per_rot * len(vol_series))
 ct_sample_recon_event = cs.CTSimulation(device, ct_sample_scan.trajectory.sino_params)
@@ -133,10 +134,10 @@ ct_sample_recon_event.trajectory.set_requires_grad(False)
 ct_sample_recon_event.event_volume.init_close((init_volume, init_volume, init_volume * 0 + selected_projections / 2),
                                               [0,0,0])  # keep time_step_01 at half the scan time
 # ct_sample_recon_event.event_volume.spatial_tv_weight = 1e-4
-# ct_sample_recon_event.event_volume.step_tv_weight = 1e-2
+ct_sample_recon_event.event_volume.step_tv_weight = 1e-2
 templates.reconstruct_dataset_events(sinogram, ct_sample_recon_event, 'recon_dynamic', 1,
-                                     subset_size= 40, callbacks = (), num_wait= 2 / len(vol_series),
-                                     num_frames = 2000, learning_rate=0.1, gt_sample=gt_sample,
+                                     subset_size_stat= 40, subset_size_dyn=200, callbacks = (), num_wait=2 / len(vol_series),
+                                     num_frames = 2000, learning_rate=0.8, gt_sample=gt_sample,
                                      projection_indices=range(selected_projections))
 # %%
 import importlib

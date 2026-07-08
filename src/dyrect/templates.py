@@ -33,7 +33,7 @@ def add_event_volume_projector(ct_simulation: cs.CTSimulation, voxel_scale = 1, 
 
 
 def reconstruct_dataset_events(ct_dataset: dl.CTDataset, ct_sample: cs.CTSimulation, recon_name,
-                               iterations = 1, subset_size = 1, callbacks = (), num_frames = 3,
+                               iterations = 1, subset_size_stat = 40, subset_size_dyn = 200, callbacks = (), num_frames = 3,
                                reconstruct = True, learning_rate = 0.5, gt_sample = None, num_wait = 0,
                                data_loss_func = torch.nn.MSELoss(reduction = 'sum'), projection_indices = None):
     logger = get_logger(ct_dataset)
@@ -42,9 +42,11 @@ def reconstruct_dataset_events(ct_dataset: dl.CTDataset, ct_sample: cs.CTSimulat
     projection_indices = projection_indices or range(ct_dataset.num_projections)
     ct_sample.event_volume.time_step_max = projection_indices[-1]
 
-    sampler = samplers.OrderedSubsetSampler(projection_indices, subset_size=subset_size)
-    reconstructor = CTReconstructionEvent2(ct_dataset, ct_sample, sampler, num_wait=num_wait,
-                                     gt_sample=gt_sample, default_lr=learning_rate, data_loss_func=data_loss_func)
+    sampler_stat = samplers.OrderedSubsetSampler(projection_indices, subset_size=subset_size_stat)
+    sampler_dyn = samplers.OrderedSubsetSampler(projection_indices, subset_size=subset_size_dyn)
+    reconstructor = CTReconstructionEvent2(ct_dataset, ct_sample, sampler_stat = sampler_stat, sampler_dyn = sampler_dyn,
+                                           num_wait=num_wait, gt_sample=gt_sample, default_lr=learning_rate,
+                                           data_loss_func=data_loss_func)
     trainer = get_trainer(reconstructor, iterations, num_frames, logger, callbacks)
     if reconstruct:
         run_trainer(trainer, reconstructor)
